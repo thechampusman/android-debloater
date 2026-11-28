@@ -1,0 +1,13 @@
+# Downloaded build tools (android.jar, D8)
+.buildtools/
+
+# Build output: the exe is published on the Releases page instead
+dist/
+
+# Editor and OS clutter
+.vs/
+.vscode/
+*.suo
+*.user
+Thumbs.db
+desktop.ini
