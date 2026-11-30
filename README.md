@@ -18,7 +18,9 @@ One 330 KB file. Nothing to install. Works with any Android 8+ phone.
 
 <br>
 
-<img src="docs/screenshots/main.png" alt="Debloater's main window: the phone's apps with icons, status and safety ratings, two apps ticked for removal, and the details panel for Facebook" width="920">
+<img src="docs/demo.gif" alt="Demo: searching for HeyTap apps, ticking three of them, uninstalling them after a confirmation, then putting them back with Undo changes" width="920">
+
+<sub>Search, tick, uninstall, and undo it all again.</sub>
 
 </div>
 
@@ -88,6 +90,12 @@ Connect with a cable or over Wi-Fi. Debloater sets up Google's ADB for you in on
 
 <table>
 <tr>
+<th colspan="2">The main window</th>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/screenshots/main.png" alt="Debloater's main window: the phone's apps with icons, status and safety ratings, two apps ticked for removal, and the details panel for Facebook"></td>
+</tr>
+<tr>
 <th>Checking APKs before installing</th>
 <th>Tweaks</th>
 </tr>
@@ -97,7 +105,7 @@ Connect with a cable or over Wi-Fi. Debloater sets up Google's ADB for you in on
 </tr>
 </table>
 
-<sub>The screenshots were taken with a demo phone.</sub>
+<sub>The demo and screenshots were made with a demo phone.</sub>
 
 ## Features
 
