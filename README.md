@@ -5,6 +5,8 @@ It was made for a realme GT Neo 3T (realme UI), but it works with any Android 8+
 
 **[⬇ Download the latest Debloater.exe](https://github.com/thechampusman/android-debloater/releases/latest)**: a single 330 KB file with nothing to install. Windows 10 or 11.
 
+![Debloater's main window: the phone's apps with icons, status and safety ratings, two apps ticked for removal, and the details panel for Facebook](docs/screenshots/main.png)
+
 > **Use at your own risk.** Removing the wrong system app can break calls, Wi-Fi or the home screen, or stop the phone from starting. Debloater rates every app and can undo its changes, but it comes with no warranty (see [LICENSE](LICENSE)). Back up anything important first.
 
 ## Features
@@ -49,6 +51,12 @@ It was made for a realme GT Neo 3T (realme UI), but it works with any Android 8+
   - Android's child process limit (for Termux).
 - **Icon cache.** After the first load, only new or updated apps are read again, so reloading is much faster.
 - **Save list / Load list.** Repeat the same cleanup after your next factory reset.
+
+| Checking APKs before installing | Tweaks |
+|---|---|
+| ![The install check window: one app ready, two that install with notes, and one that won't install, with the reasons for the selected app](docs/screenshots/install-check.png) | ![The Tweaks window: animation speed, screen size, refresh rate, Private DNS and default apps](docs/screenshots/tweaks.png) |
+
+The screenshots were taken with a demo phone.
 
 ## Use it
 
