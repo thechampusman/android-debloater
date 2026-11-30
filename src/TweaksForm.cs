@@ -86,6 +86,7 @@ namespace Debloater
             Tweaks.ApplySdk(tweaks, device.Sdk);
 
             AutoScaleMode = AutoScaleMode.None;
+            Theme.ApplyIcon(this);
             Text = "Tweaks — " + device.Name;
             Font = new Font("Segoe UI", 9.75f);
             BackColor = Theme.Surface;
@@ -703,6 +704,7 @@ namespace Debloater
             foreach (KeyValuePair<string, string> kv in exemptions) want.Add(kv.Key);
 
             AutoScaleMode = AutoScaleMode.None;
+            Theme.ApplyIcon(this);
             Text = "Battery exemptions";
             Font = new Font("Segoe UI", 9.75f);
             BackColor = Theme.Surface;
@@ -808,6 +810,7 @@ namespace Debloater
             using (var f = new Form())
             {
                 f.AutoScaleMode = AutoScaleMode.None;
+                Theme.ApplyIcon(f);
                 f.Text = title;
                 f.Font = new Font("Segoe UI", 9.75f);
                 f.BackColor = Theme.Surface;

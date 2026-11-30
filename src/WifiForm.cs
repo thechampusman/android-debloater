@@ -27,6 +27,7 @@ namespace Debloater
         {
             this.usbSerial = usbSerial;
             AutoScaleMode = AutoScaleMode.None;
+            Theme.ApplyIcon(this);
             Text = "Connect over Wi-Fi";
             Font = new Font("Segoe UI", 9.75f);
             BackColor = Color.White;

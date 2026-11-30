@@ -44,6 +44,7 @@ namespace Debloater
         public InstallCheckForm(List<InstallPlan> plans, string phoneName)
         {
             AutoScaleMode = AutoScaleMode.None;
+            Theme.ApplyIcon(this);
             Text = "Install apps — checked on " + phoneName;
             Font = new Font("Segoe UI", 9.75f);
             BackColor = Theme.Surface;

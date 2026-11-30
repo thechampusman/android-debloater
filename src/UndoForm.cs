@@ -20,6 +20,7 @@ namespace Debloater
         public UndoForm(List<UndoItem> items, string phoneName)
         {
             AutoScaleMode = AutoScaleMode.None;
+            Theme.ApplyIcon(this);
             Text = "Undo changes";
             Font = new Font("Segoe UI", 9.75f);
             BackColor = Theme.Surface;

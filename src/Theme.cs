@@ -26,6 +26,21 @@ namespace Debloater
             return (int)Math.Round(px * Scale);
         }
 
+        static Icon appIcon;
+        static bool appIconLoaded;
+
+        /// <summary>Debloater's own icon for every window (dialogs otherwise show the generic Windows one).</summary>
+        public static void ApplyIcon(Form f)
+        {
+            if (!appIconLoaded)
+            {
+                appIconLoaded = true;
+                try { appIcon = Icon.ExtractAssociatedIcon(typeof(Theme).Assembly.Location); }
+                catch (Exception) { }
+            }
+            if (appIcon != null) f.Icon = appIcon;
+        }
+
         public static Button MakeButton(string text, Color back, Color fore, bool outline)
         {
             var b = new Button

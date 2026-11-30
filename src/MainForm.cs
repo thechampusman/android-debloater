@@ -130,8 +130,7 @@ namespace Debloater
             MinimumSize = new Size(Math.Min(S(900), wa.Width), Math.Min(S(560), wa.Height));
             StartPosition = FormStartPosition.CenterScreen;
             AllowDrop = true;
-            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
-            catch (Exception) { }
+            Theme.ApplyIcon(this);
 
             boldFont = new Font("Segoe UI Semibold", 10f);
             BuildUi();
