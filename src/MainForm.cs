@@ -79,7 +79,7 @@ namespace Debloater
 
         Label deviceLabel;
         ComboBox deviceBox;
-        Button wifiButton, installAdbButton, reloadButton, tweaksButton;
+        Button wifiButton, installAdbButton, reloadButton, tweaksButton, advancedButton;
         TextBox searchBox;
         ComboBox filterBox;
         Label countLabel;
@@ -264,11 +264,15 @@ namespace Debloater
             tweaksButton = Theme.MakeButton("⚙  Tweaks...", Color.FromArgb(51, 60, 80), Color.White, false);
             tweaksButton.Enabled = false;
             tweaksButton.Click += delegate { OpenTweaks(); };
+            advancedButton = Theme.MakeButton("✦  Advanced...", Color.FromArgb(51, 60, 80), Color.White, false);
+            advancedButton.Enabled = false;
+            advancedButton.Click += delegate { OpenAdvanced(); };
             var tips = new ToolTip();
             tips.SetToolTip(wifiButton, "Connect to the phone over Wi-Fi instead of a cable.");
             tips.SetToolTip(reloadButton, "Read the app list again (F5). Hold Shift to also refresh cached names and icons.");
             tips.SetToolTip(tweaksButton, "Animation speed, ad-blocking DNS, screen size, default apps, battery exemptions and more.");
-            buttons.Controls.AddRange(new Control[] { deviceBox, wifiButton, installAdbButton, tweaksButton, reloadButton });
+            tips.SetToolTip(advancedButton, "Hidden settings, feature flags and overlays.");
+            buttons.Controls.AddRange(new Control[] { deviceBox, wifiButton, installAdbButton, tweaksButton, advancedButton, reloadButton });
             header.Controls.Add(buttons, 1, 0);
             return header;
         }
@@ -418,6 +422,7 @@ namespace Debloater
             details = new DetailsPanel { Dock = DockStyle.Right, Visible = detailsToggle.Checked };
             details.CommandRequested += delegate(AppEntry e, AppAction a) { RunAppCommand(e, a); };
             details.PlayStoreRequested += delegate(AppEntry e) { OpenPlayStore(e); };
+            details.ControlsRequested += delegate(AppEntry e) { OpenAppControls(e); };
             detailsSpacer = new Panel { Dock = DockStyle.Right, Width = S(10), BackColor = Theme.Surface, Visible = detailsToggle.Checked };
 
             // Docking goes from the back of the z-order: details, then spacer, then the list fills the rest.
@@ -611,6 +616,7 @@ namespace Debloater
             var stop = new ToolStripMenuItem("Force stop", null, delegate { RunAppCommand(FirstSelected(), AppAction.ForceStop); });
             var clear = new ToolStripMenuItem("Clear data...", null, delegate { RunAppCommand(FirstSelected(), AppAction.ClearData); });
             var store = new ToolStripMenuItem("Play Store page", null, delegate { OpenPlayStore(FirstSelected()); });
+            var controls = new ToolStripMenuItem("App controls...", null, delegate { OpenAppControls(FirstSelected()); });
             var uninstall = new ToolStripMenuItem("Uninstall selected", null, delegate { ContextAction(AppAction.Uninstall); });
             var disable = new ToolStripMenuItem("Disable selected", null, delegate { ContextAction(AppAction.Disable); });
             var restrict = new ToolStripMenuItem("Restrict background of selected", null, delegate { ContextAction(AppAction.RestrictBackground); });
@@ -618,7 +624,7 @@ namespace Debloater
             menu.Items.AddRange(new ToolStripItem[]
             {
                 copyPkg, copyName, new ToolStripSeparator(), check, uncheck, new ToolStripSeparator(),
-                launch, info, stop, clear, store, new ToolStripSeparator(),
+                launch, info, stop, clear, controls, store, new ToolStripSeparator(),
                 uninstall, disable, restrict, restore
             });
             menu.Opening += delegate(object s, System.ComponentModel.CancelEventArgs e)
@@ -635,6 +641,7 @@ namespace Debloater
                 info.Enabled = can && one != null && one.Installed;
                 stop.Enabled = can && one != null && one.Installed;
                 clear.Enabled = can && one != null && one.Installed;
+                controls.Enabled = can && one != null && one.Installed;
                 store.Enabled = one != null;
                 uninstall.Enabled = can && BuildJobs(sel, AppAction.Uninstall).Count > 0;
                 disable.Enabled = can && BuildJobs(sel, AppAction.Disable).Count > 0;
@@ -995,6 +1002,7 @@ namespace Debloater
             undoButton.Enabled = can;
             reloadButton.Enabled = serial != null && !busy && !loading;
             tweaksButton.Enabled = serial != null && deviceInfo != null && !busy && !loading;
+            advancedButton.Enabled = tweaksButton.Enabled;
             bool haveApps = apps.Count > 0 && !busy && !loading;
             checkShownButton.Enabled = haveApps;
             uncheckButton.Enabled = haveApps;

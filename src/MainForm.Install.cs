@@ -317,6 +317,49 @@ namespace Debloater
             foreach (KeyValuePair<string, string> kv in found) defaultApps[kv.Key] = kv.Value;
         }
 
+        void OpenAppControls(AppEntry e)
+        {
+            if (e == null || !e.Installed || serial == null || deviceInfo == null || busy || loading) return;
+            busy = true;
+            UpdateCounts();
+            bool? restricted;
+            try
+            {
+                using (var f = new AppControlsForm(serial, deviceInfo, e, Log))
+                {
+                    f.ShowDialog(this);
+                    restricted = f.BackgroundRestricted;
+                }
+            }
+            finally
+            {
+                busy = false;
+                UpdateCounts();
+            }
+            if (restricted.HasValue && restricted.Value != e.BgRestricted)
+            {
+                e.BgRestricted = restricted.Value;
+                StyleItem(e);
+                UpdateDetails();
+            }
+        }
+
+        void OpenAdvanced()
+        {
+            if (serial == null || deviceInfo == null || busy || loading) return;
+            busy = true;
+            UpdateCounts();
+            try
+            {
+                using (var f = new AdvancedForm(serial, deviceInfo, Log)) f.ShowDialog(this);
+            }
+            finally
+            {
+                busy = false;
+                UpdateCounts();
+            }
+        }
+
         void OpenTweaks()
         {
             if (serial == null || deviceInfo == null || busy || loading) return;

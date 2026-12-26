@@ -791,6 +791,37 @@ namespace Debloater
             return c;
         }
 
+        /// <summary>Runs the helper with these arguments, copying it to the phone first if it isn't there.</summary>
+        public static AdbResult RunHelper(string serial, string args, int timeoutMs)
+        {
+            string cmd = Prefix(serial) + "shell CLASSPATH=" + RemoteJar + " app_process / com.debloater.AppLister " + args;
+            AdbResult r = Adb.Run(cmd, timeoutMs);
+            if (r.Output.Contains("DONE") || r.Output.Contains("ERR\t")) return r;
+            if (!PushHelper(serial).Ok) return r;
+            return Adb.Run(cmd, timeoutMs);
+        }
+
+        /// <summary>An installed app's requested permissions with level and granted state (needs PrepareHelper first).</summary>
+        public static List<AppPermission> ReadPermissions(string serial, string pkg)
+        {
+            if (!Adb.IsSafePackageName(pkg)) throw new ArgumentException("bad package");
+            AdbResult r = Adb.Run(Prefix(serial) + "shell CLASSPATH=" + RemoteJar + " app_process / com.debloater.AppLister perms " + pkg, 60000);
+            var list = new List<AppPermission>();
+            bool done = false;
+            foreach (string raw in r.Output.Split('\n'))
+            {
+                string[] f = raw.TrimEnd('\r').Split('\t');
+                if (f[0] == "PERM" && f.Length >= 4)
+                    list.Add(new AppPermission { Name = f[1], Level = (int)ParseLong(f[2], -1), Granted = f[3] == "1" });
+                else if (f[0] == "ERR" && f.Length > 1)
+                    throw new InvalidOperationException(FromB64(f[1]));
+                else if (f[0] == "DONE")
+                    done = true;
+            }
+            if (!done) throw new InvalidOperationException("the phone's check gave no answer (" + FirstLine(r.Combined) + ")");
+            return list;
+        }
+
         // ================================================================= default apps, permissions, battery
 
         /// <summary>

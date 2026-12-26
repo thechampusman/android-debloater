@@ -393,6 +393,38 @@ namespace Debloater
             await RefreshDefaultAppsAsync(s, gen);
             if (gen != loadGen) return;
 
+            // Android forgets per-app internet blocks when it restarts: block those apps again.
+            string devId = deviceInfo != null ? deviceInfo.DeviceId : null;
+            if (devId != null && TweakStore.All(devId).Any(x => x.Id.StartsWith(AppControls.NetPrefix)))
+            {
+                string netError = null;
+                int reblocked = 0;
+                int devSdk = deviceInfo.Sdk;
+                try { reblocked = await Task.Run(() => AppControls.ReapplyNetworkBlocks(s, devId, devSdk, out netError)); }
+                catch (Exception ex) { netError = ex.Message; }
+                if (gen != loadGen) return;
+                if (reblocked > 0) Log("The phone forgot " + reblocked + " internet block(s) when it restarted. Blocked again.");
+                if (netError != null) Log("Couldn't check internet blocks: " + netError);
+            }
+
+            // Shizuku stops whenever the phone restarts: start it again.
+            if (AppSettings.GetBool("ShizukuAutoStart", true))
+            {
+                string shizukuNote = null;
+                try
+                {
+                    shizukuNote = await Task.Run(() =>
+                    {
+                        if (PowerInstall.InstalledVersion(s, Shizuku.Package) == null || Shizuku.IsRunning(s)) return null;
+                        ActionResult started = Shizuku.Start(s);
+                        return started.Ok ? "Started Shizuku (it stops whenever the phone restarts)." : "Couldn't start Shizuku: " + started.Message;
+                    });
+                }
+                catch (Exception ex) { shizukuNote = "Couldn't check Shizuku: " + ex.Message; }
+                if (gen != loadGen) return;
+                if (shizukuNote != null) Log(shizukuNote);
+            }
+
             // Which store installed each user app: Play Store apps don't need an APK backup.
             Dictionary<string, string> installers = null;
             try { installers = await Task.Run(() => Phone.Installers(s)); }

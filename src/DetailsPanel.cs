@@ -10,6 +10,7 @@ namespace Debloater
     {
         public event Action<AppEntry, AppAction> CommandRequested;
         public event Action<AppEntry> PlayStoreRequested;
+        public event Action<AppEntry> ControlsRequested;
 
         static readonly string[] RowKeys =
         {
@@ -26,7 +27,7 @@ namespace Debloater
         readonly TableLayoutPanel grid;
         readonly Dictionary<string, Label> values = new Dictionary<string, Label>();
         readonly FlowLayoutPanel buttons;
-        readonly Button launchButton, infoButton, stopButton, clearButton, storeButton;
+        readonly Button launchButton, infoButton, stopButton, clearButton, storeButton, controlsButton;
         readonly int contentWidth;
         AppEntry current;
 
@@ -168,7 +169,16 @@ namespace Debloater
                 if (h != null && current != null) h(current);
             };
             new ToolTip().SetToolTip(storeButton, "Open the app's Google Play page in your browser.");
-            buttons.Controls.AddRange(new Control[] { launchButton, infoButton, stopButton, clearButton, storeButton });
+            controlsButton = Theme.MakeButton("App controls...", Color.White, Theme.Ink, true);
+            controlsButton.Font = new Font("Segoe UI", 9f);
+            controlsButton.Margin = new Padding(0, S(3), S(6), S(3));
+            controlsButton.Click += delegate
+            {
+                Action<AppEntry> h = ControlsRequested;
+                if (h != null && current != null) h(current);
+            };
+            new ToolTip().SetToolTip(controlsButton, "Block its internet, control hidden permissions, give permissions only ADB can give.");
+            buttons.Controls.AddRange(new Control[] { launchButton, infoButton, stopButton, clearButton, controlsButton, storeButton });
 
             stack.Controls.AddRange(new Control[] { placeholder, header, safetyLabel, descLabel, sourceLabel, grid, actionsTitle, buttons });
             Controls.Add(stack);
@@ -261,6 +271,7 @@ namespace Debloater
             infoButton.Enabled = canAct && e.Installed;
             stopButton.Enabled = canAct && e.Installed;
             clearButton.Enabled = canAct && e.Installed;
+            controlsButton.Enabled = canAct && e.Installed;
             storeButton.Enabled = true;
 
             stack.ResumeLayout();

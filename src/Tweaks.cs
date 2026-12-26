@@ -461,6 +461,16 @@ namespace Debloater
                 if (f.Length != 2) return ActionResult.Fail("bad record");
                 return Phone.SetPermission(serial, f[0], f[1], rec.Original == "1");
             }
+            if (rec.Id.StartsWith(AppControls.OpPrefix))
+            {
+                string[] f = rec.Id.Substring(AppControls.OpPrefix.Length).Split(':');
+                if (f.Length != 2) return ActionResult.Fail("bad record");
+                return AppControls.SetOp(serial, f[0], f[1], rec.Original.Length > 0 ? rec.Original : AppControls.DefaultMode);
+            }
+            if (rec.Id.StartsWith(AppControls.NetPrefix))
+                return AppControls.SetNetworking(serial, rec.Id.Substring(AppControls.NetPrefix.Length), rec.Original != "0");
+            ActionResult sw = SystemSwitches.Restore(serial, rec);
+            if (sw != null) return sw;
             Tweak t = tweaks.FirstOrDefault(x => x.Id == rec.Id);
             if (t == null) return ActionResult.Fail("unknown setting " + rec.Id);
             return t.Write(serial, rec.Original);

@@ -51,6 +51,10 @@ import java.util.Set;
  *
  * "sizes" prints: SIZE pkg appBytes dataBytes cacheBytes
  *
+ *   ... com.debloater.AppLister perms package
+ *
+ * "perms" prints an installed app's requested permissions: PERM name protectionLevel granted(1/0) definer
+ *
  *   ... com.debloater.AppLister inspect iconSize /data/local/tmp/file.apk
  *
  * "inspect" reads an APK file with Android's own parser, before it is installed, and prints:
@@ -86,6 +90,14 @@ public final class AppLister {
                 sizes(out);
             } else if ("inspect".equals(mode)) {
                 inspect(out, args);
+            } else if ("perms".equals(mode)) {
+                perms(out, args);
+            } else if ("firewall".equals(mode)) {
+                firewall(out, args);
+            } else if ("setup-state".equals(mode)) {
+                setupState(out);
+            } else if ("requesters".equals(mode)) {
+                requesters(out, args);
             } else {
                 list(out, args);
             }
@@ -462,6 +474,137 @@ public final class AppLister {
                 out.print("PERM\t" + perm + "\t" + definer + "\t" + level + "\t" + system + "\t" + same + "\n");
             }
         }
+        out.print("DONE\n");
+    }
+
+    // ------------------------------------------------------------------ perms
+
+    /**
+     * The permissions an installed app asks for, with their protection level and whether user 0 has them:
+     *   APP pkg targetSdk appFlags
+     *   PERM name protectionLevel granted(1/0) definer
+     */
+    private static void perms(PrintStream out, String[] args) throws Exception {
+        if (args.length < 2) {
+            throw new IllegalArgumentException("no package");
+        }
+        PackageManager pm = systemContext().getPackageManager();
+        PackageInfo pi = pm.getPackageInfo(args[1], GET_PERMISSIONS | MATCH_DISABLED_COMPONENTS);
+        ApplicationInfo ai = pi.applicationInfo;
+        out.print("APP\t" + pi.packageName + "\t" + (ai == null ? 0 : ai.targetSdkVersion) + "\t" + (ai == null ? 0 : ai.flags) + "\n");
+        String[] names = pi.requestedPermissions;
+        int[] flags = pi.requestedPermissionsFlags;
+        if (names != null) {
+            for (int i = 0; i < names.length; i++) {
+                if (names[i] == null) {
+                    continue;
+                }
+                int level = -1;
+                String definer = "-";
+                try {
+                    PermissionInfo info = pm.getPermissionInfo(names[i], 0);
+                    level = info.protectionLevel;
+                    if (info.packageName != null) {
+                        definer = info.packageName;
+                    }
+                } catch (PackageManager.NameNotFoundException e) {
+                    // declared by the app itself, or unknown on this phone
+                }
+                boolean granted = flags != null && i < flags.length && (flags[i] & PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0;
+                out.print("PERM\t" + names[i] + "\t" + level + "\t" + (granted ? 1 : 0) + "\t" + definer + "\n");
+            }
+        }
+        out.print("DONE\n");
+    }
+
+    // ------------------------------------------------------------------ firewall
+
+    /** ConnectivityManager.FIREWALL_CHAIN_OEM_DENY_3: a deny list the platform keeps free for this use. */
+    private static final int CHAIN_OEM_DENY_3 = 9;
+    private static final int RULE_DEFAULT = 0;
+    private static final int RULE_DENY = 2;
+
+    /**
+     * Per-app internet blocking through the system firewall (Android 13+; the shell user may do this):
+     *   firewall state uid      prints FW chainEnabled(1/0/?) rule(0 default, 1 allow, 2 deny, ?)
+     *   firewall block uid      turns the chain on and denies the app
+     *   firewall allow uid      removes the app's deny rule
+     * Android forgets these rules when it restarts.
+     */
+    private static void firewall(PrintStream out, String[] args) throws Exception {
+        if (args.length < 3) {
+            throw new IllegalArgumentException("usage: firewall state|block|allow uid");
+        }
+        int uid = Integer.parseInt(args[2]);
+        Object cm = systemContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+        Class<?> c = cm.getClass();
+        String what = args[1];
+        if ("block".equals(what)) {
+            c.getMethod("setFirewallChainEnabled", int.class, boolean.class).invoke(cm, CHAIN_OEM_DENY_3, true);
+            c.getMethod("setUidFirewallRule", int.class, int.class, int.class).invoke(cm, CHAIN_OEM_DENY_3, uid, RULE_DENY);
+        } else if ("allow".equals(what)) {
+            c.getMethod("setUidFirewallRule", int.class, int.class, int.class).invoke(cm, CHAIN_OEM_DENY_3, uid, RULE_DEFAULT);
+        } else if (!"state".equals(what)) {
+            throw new IllegalArgumentException("unknown firewall command " + what);
+        }
+        String chain = "?";
+        String rule = "?";
+        try {
+            chain = ((Boolean) c.getMethod("getFirewallChainEnabled", int.class).invoke(cm, CHAIN_OEM_DENY_3)) ? "1" : "0";
+        } catch (NoSuchMethodException e) {
+            // Android 13 has no way to read it back
+        }
+        try {
+            rule = String.valueOf(c.getMethod("getUidFirewallRule", int.class, int.class).invoke(cm, CHAIN_OEM_DENY_3, uid));
+        } catch (NoSuchMethodException e) {
+            // Android 13 has no way to read it back
+        }
+        out.print("FW\t" + chain + "\t" + rule + "\n");
+        out.print("DONE\n");
+    }
+
+    /** Installed apps (user 0) that ask for a permission:  REQ pkg granted(1/0) */
+    private static void requesters(PrintStream out, String[] args) throws Exception {
+        if (args.length < 2) {
+            throw new IllegalArgumentException("no permission");
+        }
+        String perm = args[1];
+        PackageManager pm = systemContext().getPackageManager();
+        for (PackageInfo pi : pm.getInstalledPackages(GET_PERMISSIONS)) {
+            if (pi.requestedPermissions == null) {
+                continue;
+            }
+            for (int i = 0; i < pi.requestedPermissions.length; i++) {
+                if (perm.equals(pi.requestedPermissions[i])) {
+                    boolean granted = pi.requestedPermissionsFlags != null && i < pi.requestedPermissionsFlags.length
+                            && (pi.requestedPermissionsFlags[i] & PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0;
+                    out.print("REQ\t" + pi.packageName + "\t" + (granted ? 1 : 0) + "\n");
+                    break;
+                }
+            }
+        }
+        out.print("DONE\n");
+    }
+
+    // ------------------------------------------------------------------ device owner
+
+    /**
+     * Makes the device policy service re-read "user_setup_complete" (IDevicePolicyManager.forceUpdateUserSetupComplete).
+     * Setting a device owner over ADB is refused while accounts exist, but only once setup is complete, so the
+     * PC turns that setting off, calls this, sets the owner, turns it back on and calls this again.
+     *   setup-state      prints SETUP ok
+     */
+    private static void setupState(PrintStream out) throws Exception {
+        IBinder binder = (IBinder) Class.forName("android.os.ServiceManager").getMethod("getService", String.class)
+                .invoke(null, "device_policy");
+        Object dpm = Class.forName("android.app.admin.IDevicePolicyManager$Stub").getMethod("asInterface", IBinder.class)
+                .invoke(null, binder);
+        try {
+            dpm.getClass().getMethod("forceUpdateUserSetupComplete", int.class).invoke(dpm, 0);
+        } catch (NoSuchMethodException e) {
+            dpm.getClass().getMethod("forceUpdateUserSetupComplete").invoke(dpm);
+        }
+        out.print("SETUP\tok\n");
         out.print("DONE\n");
     }
 
